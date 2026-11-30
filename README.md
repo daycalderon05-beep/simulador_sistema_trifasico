@@ -16,7 +16,7 @@ Herramienta web interactiva para analizar sistemas trifásicos, del curso **Circ
 |---|---|
 | **Curso** | Circuitos Eléctricos II |
 | **Proyecto** | Proyecto 2: Simulador de sistemas trifásicos |
-| **Profesor** | Carlos López Campos |
+| **Profesor** | Carlos Campos López |
 | **Fecha** | 30 de noviembre de 2026 |
  
 ## Integrantes
@@ -72,4 +72,4 @@ Además, se puede cargar directamente los voltajes del módulo 1 o auto-desfasar
 Genera un diagrama del circuito (fuente, líneas, cargas y neutro) con los valores calculados.
 
  
-*Proyecto académico desarrollado para el curso Circuitos Eléctricos II.*
+
