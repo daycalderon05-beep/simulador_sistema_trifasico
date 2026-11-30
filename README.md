@@ -6,7 +6,7 @@ README
  
 Herramienta web interactiva para analizar sistemas trifásicos, del curso **Circuitos Eléctricos II**.
  
-🔗 **Demo en línea:** -----------
+🔗 **Demo en línea:** https://daycalderon05-beep.github.io/simulador_sistema_trifasico/
  
 ---
  
