@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador Trifásico - Circuitos Eléctricos II</title>
+<style>
+:root{--p:#1e3a8a;--s:#0284c7;--text:#1e293b;--muted:#64748b;--border:#cbd5e1;--fa:#ef4444;--fb:#10b981;--fc:#3b82f6}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:linear-gradient(135deg,#e0f2fe,#bae6fd);color:var(--text);margin:0;padding:16px;font-size:13px;min-height:100vh}
+.container{max-width:1360px;margin:auto;display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.full{grid-column:1/-1}
+.header,.panel{background:#fff;border-radius:12px;box-shadow:0 4px 10px rgba(0,0,0,.06)}
+.header{padding:18px;text-align:center;border-bottom:4px solid var(--s)}
+.header h1{margin:0 0 10px;color:var(--p);font-size:22px;letter-spacing:1px}
+.meta{display:flex;justify-content:space-around;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted)}
+.meta strong{color:var(--p)}
+.panel{padding:16px;border:1px solid #e2e8f0}
+h2{margin:0 0 12px;font-size:15px;color:var(--p);border-bottom:2px solid #e2e8f0;padding-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.box{background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--border);margin-bottom:10px}
+.row{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.row label{width:42px;flex:none;font-weight:700;color:var(--p)}
+input,select{padding:5px;border:1px solid #94a3b8;border-radius:5px;font-weight:600;color:#0f172a;background:#fff;max-width:100%}
+input[type=number]{width:84px;min-width:0;text-align:center}
+.btn{cursor:pointer;padding:8px 14px;border-radius:6px;border:none;font-weight:700;font-size:12px}
+.btn-p{background:var(--p);color:#fff;width:100%}
+.btn-s{background:#059669;color:#fff;width:100%}
+.btn-r{background:#ef4444;color:#fff;padding:5px 10px;font-size:11px}
+.btn-g{background:#e2e8f0;color:#0f172a;margin:0 6px 8px 0}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}
+th,td{border:1px solid #e2e8f0;padding:6px 8px;text-align:left}
+th{background:#f1f5f9;color:var(--p)}
+th.g{background:#e0f2fe}th.r{background:#fee2e2}th.y{background:#fef3c7}
+.summary{margin-top:10px;padding:10px;border-radius:6px;background:#e0f2fe;color:var(--p);font-weight:700;display:flex;justify-content:space-around;flex-wrap:wrap;gap:8px}
+.error{background:#fee2e2;color:#991b1b}
+.msg{color:#991b1b;font-weight:700;margin:6px 0}
+.m1{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:16px}
+.svg-box{background:#fff;border:1px solid #e2e8f0;border-radius:8px;text-align:center;padding:6px}
+.sub{font-weight:700;color:var(--s);font-size:12px;display:block;margin-bottom:6px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+@media(max-width:900px){.container,.m1{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header full">
+    <h1>SIMULADOR DE SISTEMAS TRIFÁSICOS</h1>
+    <div class="meta">
+      <div><strong>Proyecto 2:</strong> Circuitos Eléctricos II</div>
+      <div><strong>Integrantes:</strong> Dayana Calderón Ballestero • Valery Delgado Delgado • Ariana Monge Brenes • Valentina Paredes León</div>
+      <div><strong>Profesor:</strong> Carlos López Campos</div>
+      <div><strong>Fecha:</strong>  30 noviembre 2026</div>
+    </div>
+  </div>
+
+  <div class="panel full">
+    <h2>1. Balance de Fuentes Trifásicas <button class="btn btn-r" onclick="resetBalance()">Restablecer 120 V ∠ 0°</button></h2>
+    <div class="m1">
+      <div class="box">
+        <div class="row"><strong style="color:var(--p)">Secuencia:</strong>
+          <select id="seq" style="flex:1" onchange="changeSeq()">
+            <option value="ABC">ABC (positiva)</option>
+            <option value="ACB">ACB (negativa)</option>
+          </select>
+        </div>
+        <div id="balInputs"></div>
+        <div class="msg" id="balMsg"></div>
+      </div>
+      <div class="svg-box" id="phasorFase"></div>
+      <div class="svg-box" id="phasorLinea"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>2. Transformación de Cargas Δ ↔ Y</h2>
+    <div class="box">
+      <select id="cMode" onchange="updateConvUI()">
+        <option value="YtoD">Estrella (Y) ➔ Delta (Δ)</option>
+        <option value="DtoY">Delta (Δ) ➔ Estrella (Y)</option>
+      </select>
+      <select id="fMode" onchange="changeFormat('fMode','cIn')">
+        <option value="pol">Polar (Z ∠ θ)</option>
+        <option value="rec">Rectangular (R + jX)</option>
+      </select>
+    </div>
+    <div class="two"><div id="cIn"></div><div class="svg-box" id="miniDiagram"></div></div>
+    <button class="btn btn-s" style="margin-top:8px" onclick="solveConv()">Calcular Equivalencia</button>
+    <div class="scroll"><table>
+      <thead><tr><th>Impedancia</th><th>Rectangular (Ω)</th><th>Polar (Ω)</th></tr></thead>
+      <tbody id="resConvBody"></tbody>
+    </table></div>
+    <div class="msg" id="convMsg"></div>
+  </div>
+
+  <div class="panel">
+    <h2>3. Análisis de Circuitos Trifásicos</h2>
+    <div class="box">
+      <span class="sub">Configuración del sistema:</span>
+      <select id="recetaSelect" style="width:100%;margin-bottom:8px" onchange="updateRecetaUI()">
+        <option value="1">1. Fuente Y - Carga Δ</option>
+        <option value="2">2. Fuente Y - Carga Y desbalanceada sin neutro</option>
+        <option value="3">3. Fuente Y - Carga Y balanceada (neutro virtual)</option>
+        <option value="4">4. Fuente Y - Carga Y con neutro (4 hilos)</option>
+      </select>
+      <select id="zFormat" style="width:100%" onchange="changeFormat('zFormat','recetaImps')">
+        <option value="pol">Impedancias en polar (Z ∠ θ)</option>
+        <option value="rec">Impedancias en rectangular (R + jX)</option>
+      </select>
+    </div>
+    <button class="btn btn-g" onclick="useModule1()">Usar voltajes del módulo 1</button>
+    <button class="btn btn-g" onclick="autoFill()">Auto-desfasar desde Van</button>
+    <div class="two"><div id="recetaVolts"></div><div id="recetaImps"></div></div>
+    <button class="btn btn-p" style="margin-top:8px" onclick="analyzeCircuit()">CALCULAR Y GENERAR ESQUEMA</button>
+    <div class="scroll"><table>
+      <thead><tr><th>Rama / Línea</th><th>Corriente polar</th><th>Corriente rectangular</th><th>Potencia compleja (S)</th></tr></thead>
+      <tbody id="analysisBody"></tbody>
+    </table></div>
+    <div class="summary" id="totalSummary"></div>
+  </div>
+
+  <div class="panel full" id="diagramPanel" style="display:none">
+    <h2>4. Esquema Eléctrico Simulado</h2>
+    <div id="svgContainer" class="scroll"></div>
+  </div>
+</div>
+
+<script>
+// ========== Números complejos ==========
+const EPS = 1e-9;
+const clean = (x, d) => { const t = x.toFixed(d); return Number(t) === 0 ? (0).toFixed(d) : t; };
+const normAng = d => { const a = ((d % 360) + 360) % 360; return a > 180 + EPS ? a - 360 : a; };
+class Cpx {
+  constructor(re = 0, im = 0) { this.re = re; this.im = im; }
+  static polar(m, deg) { const r = deg * Math.PI / 180; return new Cpx(m * Math.cos(r), m * Math.sin(r)); }
+  add(b) { return new Cpx(this.re + b.re, this.im + b.im); }
+  sub(b) { return new Cpx(this.re - b.re, this.im - b.im); }
+  mul(b) { return new Cpx(this.re * b.re - this.im * b.im, this.re * b.im + this.im * b.re); }
+  div(b) {
+    const d = b.re * b.re + b.im * b.im;
+    if (b.isZero()) throw new Error('División entre cero: revise las impedancias.');
+    return new Cpx((this.re * b.re + this.im * b.im) / d, (this.im * b.re - this.re * b.im) / d);
+  }
+  conj() { return new Cpx(this.re, -this.im); }
+  mag() { return Math.hypot(this.re, this.im); }
+  isZero() { return this.mag() < EPS; }
+  ang() { return this.isZero() ? 0 : normAng(Math.atan2(this.im, this.re) * 180 / Math.PI); }
+  pol(u = '') { return `${clean(this.mag(), 2)} ∠ ${clean(this.ang(), 1)}° ${u}`; }
+  rec(u = '') { const im = clean(this.im, 2); return `${clean(this.re, 2)} ${im.startsWith('-') ? '-' : '+'} j${im.replace('-', '')} ${u}`; }
+}
+const $ = id => document.getElementById(id);
+const num = (id, name) => {
+  const v = $(id).value.trim();
+  if (v === '' || !isFinite(Number(v))) throw new Error(`Complete el campo ${name} con un número válido.`);
+  return Number(v);
+};
+const round = x => String(Math.round(x * 1e6) / 1e6);
+
+// Fila de entrada de un fasor o impedancia
+const pairRow = (id, label, v1, v2, form, color = '') => `
+  <div class="row"><label for="${id}_1" ${color ? `style="color:${color}"` : ''}>${label}</label>
+  <input type="number" step="any" id="${id}_1" value="${v1}" aria-label="${label} valor 1">
+  <span class="sep">${form === 'rec' ? '+ j' : '∠'}</span>
+  <input type="number" step="any" id="${id}_2" value="${v2}" aria-label="${label} valor 2">
+  <span class="unit">${form === 'rec' ? '' : '°'}</span></div>`;
+
+// ========== Módulo 1 ==========
+const KEYS = ['an', 'bn', 'cn', 'ab', 'bc', 'ca'];
+const COLORS = ['#ef4444', '#10b981', '#3b82f6', '#d97706', '#7c3aed', '#0891b2'];
+const offsets = seq => seq === 'ABC'
+  ? { an: 0, bn: -120, cn: 120, ab: 30, bc: -90, ca: 150 }
+  : { an: 0, bn: 120, cn: -120, ab: -30, bc: 90, ca: -150 };
+let base = { m: 120, a: 0 };   // magnitud y ángulo de Van con precisión completa
+
+function buildBalance() {
+  $('balInputs').innerHTML = KEYS.map((k, i) =>
+    (i === 0 ? '<span class="sub">Voltajes de fase (V<sub>LN</sub>)</span>' : '') +
+    (i === 3 ? '<span class="sub">Voltajes de línea (V<sub>LL</sub> = √3·V<sub>LN</sub>)</span>' : '') +
+    pairRow('v_' + k, 'V' + k, '', '', 'pol', COLORS[i])).join('');
+  KEYS.forEach(k => [1, 2].forEach(n => $(`v_${k}_${n}`).addEventListener('input', () => syncFrom(k))));
+}
+function syncFrom(k) {
+  const m = $(`v_${k}_1`).value, a = $(`v_${k}_2`).value;
+  if (m === '' || a === '') return;
+  if (Number(m) < 0) { $('balMsg').textContent = 'La magnitud no puede ser negativa.'; return; }
+  $('balMsg').textContent = '';
+  base = { m: Number(m) / (KEYS.indexOf(k) > 2 ? Math.sqrt(3) : 1), a: normAng(Number(a) - offsets($('seq').value)[k]) };
+  renderBalance(k);
+}
+function renderBalance(skip) {
+  const off = offsets($('seq').value);
+  KEYS.forEach((k, i) => {
+    if (k === skip) return;
+    $(`v_${k}_1`).value = (base.m * (i > 2 ? Math.sqrt(3) : 1)).toFixed(2);
+    $(`v_${k}_2`).value = clean(normAng(base.a + off[k]), 1);
+  });
+  const vec = KEYS.map((k, i) => ({ lbl: 'V' + k, ang: base.a + off[k], col: COLORS[i] }));
+  drawPhasors('phasorFase', 'Diagrama fasorial de fase', vec.slice(0, 3));
+  drawPhasors('phasorLinea', 'Diagrama fasorial de línea', vec.slice(3));
+}
+function changeSeq() { $('balMsg').textContent = ''; renderBalance(); clearResults(); }
+function resetBalance() { base = { m: 120, a: 0 }; $('balMsg').textContent = ''; renderBalance(); }
+function drawPhasors(id, title, vectors) {
+  const cx = 130, cy = 125, r = 80;
+  let s = `<strong style="color:#1e3a8a">${title}</strong><svg viewBox="0 0 260 250" width="100%" style="max-width:290px">
+  <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#e2e8f0" stroke-dasharray="4,3"/>
+  <path d="M${cx - r - 8} ${cy}H${cx + r + 8}M${cx} ${cy - r - 8}V${cy + r + 8}" stroke="#cbd5e1"/>`;
+  [[0, '0°'], [90, '90°'], [180, '180°'], [-90, '-90°']].forEach(([g, t]) => {
+    const p = Cpx.polar(r + 38, g);
+    s += `<text x="${cx + p.re}" y="${cy - p.im + 3}" text-anchor="middle" font-size="9" fill="#94a3b8">${t}</text>`;
+  });
+  vectors.forEach(v => {
+    const tip = Cpx.polar(r, v.ang), l = Cpx.polar(r + 17, v.ang);
+    const h1 = Cpx.polar(9, v.ang + 155), h2 = Cpx.polar(9, v.ang - 155);
+    s += `<line x1="${cx}" y1="${cy}" x2="${cx + tip.re}" y2="${cy - tip.im}" stroke="${v.col}" stroke-width="2.5"/>
+    <polygon fill="${v.col}" points="${cx + tip.re},${cy - tip.im} ${cx + tip.re + h1.re},${cy - tip.im - h1.im} ${cx + tip.re + h2.re},${cy - tip.im - h2.im}"/>
+    <text x="${cx + l.re}" y="${cy - l.im + 3}" text-anchor="middle" font-size="11" font-weight="bold" fill="${v.col}">${v.lbl}</text>`;
+  });
+  $(id).innerHTML = s + '</svg>';
+}
+
+// ========== Formatos ==========
+const lastFormat = { fMode: 'pol', zFormat: 'pol' };
+function changeFormat(selectId, containerId) {
+  const to = $(selectId).value, from = lastFormat[selectId];
+  lastFormat[selectId] = to;
+  $(containerId).querySelectorAll('.row').forEach(row => {
+    const [a, b] = row.querySelectorAll('input');
+    if (a.value !== '' && b.value !== '' && from !== to) {
+      const x = Number(a.value), y = Number(b.value);
+      if (to === 'rec') { const z = Cpx.polar(x, y); a.value = round(z.re); b.value = round(z.im); }
+      else { const z = new Cpx(x, y); a.value = round(z.mag()); b.value = round(z.ang()); }
+    }
+    row.querySelector('.sep').textContent = to === 'rec' ? '+ j' : '∠';
+    row.querySelector('.unit').textContent = to === 'rec' ? '' : '°';
+  });
+}
+function readZ(id, name, form) {
+  const a = num(id + '_1', name), b = num(id + '_2', name);
+  if (form === 'pol' && a < 0) throw new Error(`La magnitud de ${name} no puede ser negativa.`);
+  return form === 'rec' ? new Cpx(a, b) : Cpx.polar(a, b);
+}
+const defaultZ = form => { if (form === 'pol') return [15, 30]; const z = Cpx.polar(15, 30); return [round(z.re), round(z.im)]; };
+
+// ========== Módulo 2 ==========
+function updateConvUI() {
+  const y = $('cMode').value === 'YtoD', form = $('fMode').value, d = defaultZ(form);
+  $('cIn').innerHTML = (y ? ['Za', 'Zb', 'Zc'] : ['Zab', 'Zbc', 'Zca']).map(l => pairRow('in_' + l, l, d[0], d[1], form)).join('');
+  const t = (x, yy, txt) => `<text x="${x}" y="${yy}" text-anchor="middle" font-size="11" font-weight="bold" fill="${y ? '#1e3a8a' : '#047857'}">${txt}</text>`;
+  const box = (x, yy) => `<rect x="${x - 7}" y="${yy - 7}" width="14" height="14" fill="#fff" stroke="${y ? '#1e3a8a' : '#047857'}"/>`;
+  $('miniDiagram').innerHTML = '<svg viewBox="0 0 160 135" width="100%" style="max-width:180px">' + (y
+    ? `<path d="M80 75V22M80 75L25 110M80 75L135 110" stroke="#1e3a8a" stroke-width="2"/><circle cx="80" cy="75" r="3"/>
+       ${box(80, 47)}${box(52, 93)}${box(108, 93)}${t(80, 15, 'a')}${t(15, 124, 'c')}${t(145, 124, 'b')}${t(100, 51, 'Za')}${t(40, 80, 'Zc')}${t(122, 80, 'Zb')}`
+    : `<polygon points="80,22 135,110 25,110" fill="none" stroke="#047857" stroke-width="2"/>
+       ${box(107, 66)}${box(80, 110)}${box(53, 66)}${t(80, 15, 'a')}${t(145, 124, 'b')}${t(15, 124, 'c')}${t(133, 66, 'Zab')}${t(80, 131, 'Zbc')}${t(27, 66, 'Zca')}`) + '</svg>';
+  clearConv();
+}
+function clearConv() { $('resConvBody').innerHTML = ''; $('convMsg').textContent = ''; }
+function solveConv() {
+  clearConv();
+  try {
+    const y = $('cMode').value === 'YtoD', form = $('fMode').value;
+    const [a, b, c] = (y ? ['Za', 'Zb', 'Zc'] : ['Zab', 'Zbc', 'Zca']).map(n => readZ('in_' + n, n, form));
+    let out;
+    if (y) {
+      const s = a.mul(b).add(b.mul(c)).add(c.mul(a));
+      if ([a, b, c].filter(z => z.isZero()).length > 1) throw new Error('Con dos o más impedancias en cero no existe equivalente Δ.');
+      // null = rama abierta (impedancia infinita)
+      const q = z => z.isZero() ? null : s.div(z);
+      out = [['Zab', q(c)], ['Zbc', q(a)], ['Zca', q(b)]];
+    } else {
+      const den = a.add(b).add(c);
+      if (den.isZero()) throw new Error('Zab + Zbc + Zca = 0: no existe equivalente en estrella.');
+      out = [['Za', a.mul(c).div(den)], ['Zb', a.mul(b).div(den)], ['Zc', b.mul(c).div(den)]];
+    }
+    $('resConvBody').innerHTML = out.map(([n, z]) => `<tr><td><strong>${n}</strong></td>` +
+      (z ? `<td>${z.rec('Ω')}</td><td>${z.pol('Ω')}</td>` : '<td colspan="2">∞ (circuito abierto)</td>') + '</tr>').join('');
+  } catch (e) { $('convMsg').textContent = e.message; }
+}
+
+// ========== Módulo 3 ==========
+const zMemory = {};
+function updateRecetaUI() {
+  const r = $('recetaSelect').value, form = $('zFormat').value;
+  // conservar lo que el usuario ya escribió
+  $('recetaImps').querySelectorAll('input').forEach(i => zMemory[i.id] = { v: i.value, form });
+  const keys = r === '1' ? ['ab', 'bc', 'ca'] : r === '3' ? ['Bal'] : ['a', 'b', 'c'];
+  $('recetaImps').innerHTML = '<span class="sub">Impedancias de carga (Ω):</span>' + keys.map(k => {
+    const id = 'rz_' + k, m1 = zMemory[id + '_1'], m2 = zMemory[id + '_2'];
+    let v = defaultZ(form);
+    if (m1 && m2) {
+      v = [m1.v, m2.v];
+      if (m1.form !== form && m1.v !== '' && m2.v !== '') {
+        const z = m1.form === 'rec' ? new Cpx(+m1.v, +m2.v) : Cpx.polar(+m1.v, +m2.v);
+        v = form === 'rec' ? [round(z.re), round(z.im)] : [round(z.mag()), round(z.ang())];
+      }
+    }
+    return pairRow(id, k === 'Bal' ? 'Z(Y)' : 'Z' + k, v[0], v[1], form);
+  }).join('');
+  clearResults();
+}
+function buildSources() {
+  const off = offsets('ABC');
+  $('recetaVolts').innerHTML = '<span class="sub">Fuente Y (voltajes de fase, V):</span>' +
+    ['an', 'bn', 'cn'].map((k, i) => pairRow('rv_' + k, 'V' + k, 120, off[k], 'pol', COLORS[i])).join('');
+}
+function setSources(m, a) {
+  const off = offsets($('seq').value);
+  ['an', 'bn', 'cn'].forEach(k => { $(`rv_${k}_1`).value = round(m); $(`rv_${k}_2`).value = round(normAng(a + off[k])); });
+  clearResults();
+}
+function useModule1() { setSources(base.m, base.a); }
+function autoFill() {
+  try { setSources(num('rv_an_1', 'Van'), num('rv_an_2', 'ángulo de Van')); }
+  catch (e) { showError(e.message); }
+}
+function clearResults() {
+  $('analysisBody').innerHTML = '';
+  $('totalSummary').className = 'summary';
+  $('totalSummary').textContent = 'Presione "Calcular" para ver resultados.';
+  $('diagramPanel').style.display = 'none';
+}
+function showError(msg) { clearResults(); $('totalSummary').className = 'summary error'; $('totalSummary').textContent = msg; }
+
+function solveCircuit(r, V, Z) {
+  const zero = new Cpx(), one = new Cpx(1);
+  const [Va, Vb, Vc] = V;
+  if (r === '1') {
+    const names = ['ZAB', 'ZBC', 'ZCA'];
+    Z.forEach((z, i) => { if (z.isZero()) throw new Error(`${names[i]} = 0 pone en cortocircuito dos líneas: la corriente sería infinita.`); });
+    const VL = [Va.sub(Vb), Vb.sub(Vc), Vc.sub(Va)];
+    const If = VL.map((v, i) => v.div(Z[i]));
+    const Il = [If[0].sub(If[2]), If[1].sub(If[0]), If[2].sub(If[1])];
+    return { VL, If, Il, S: VL.map((v, i) => v.mul(If[i].conj())) };
+  }
+  if (r === '3') {
+    const m = Va.mag(), tol = Math.max(m, 1) * 2e-3;
+    if (m < EPS || Math.abs(Vb.mag() - m) > tol || Math.abs(Vc.mag() - m) > tol || Va.add(Vb).add(Vc).mag() > tol)
+      throw new Error('La receta 3 requiere una fuente balanceada (magnitudes iguales y desfase de 120°). Use "Auto-desfasar" o elija la receta 2 o 4.');
+  }
+  const shorts = Z.map((z, i) => z.isZero() ? i : -1).filter(i => i >= 0);
+  let Vnn = zero, Vf, Il;
+  if (r === '2') {
+    if (shorts.length > 1) throw new Error('Dos o más fases en cortocircuito sin neutro: la corriente sería infinita.');
+    if (shorts.length === 1) {
+      // Fase en corto: el neutro de la carga toma el potencial de esa fase
+      const k = shorts[0];
+      Vnn = V[k];
+      Vf = V.map(v => v.sub(Vnn));
+      Il = Vf.map((v, i) => i === k ? zero : v.div(Z[i]));
+      Il[k] = zero.sub(Il[0].add(Il[1]).add(Il[2]));
+    } else {
+      // Teorema de Millman
+      const Y = Z.map(z => one.div(z));
+      const sumY = Y[0].add(Y[1]).add(Y[2]);
+      if (sumY.mag() < 1e-9 * Math.max(...Y.map(y => y.mag()))) throw new Error('La suma de admitancias es cero (resonancia): no hay solución finita.');
+      Vnn = V[0].mul(Y[0]).add(V[1].mul(Y[1])).add(V[2].mul(Y[2])).div(sumY);
+      Vf = V.map(v => v.sub(Vnn));
+      Il = Vf.map((v, i) => v.div(Z[i]));
+    }
+  } else {
+    if (shorts.length) throw new Error('Con una impedancia en cero la fuente queda en cortocircuito: la corriente sería infinita.');
+    Vf = V;
+    Il = V.map((v, i) => v.div(Z[i]));
+  }
+  const In = r === '4' ? Il[0].add(Il[1]).add(Il[2]) : zero;
+  return { Il, Vnn, In, S: Vf.map((v, i) => v.mul(Il[i].conj())) };
+}
+
+function analyzeCircuit() {
+  try {
+    const r = $('recetaSelect').value, form = $('zFormat').value;
+    const V = ['an', 'bn', 'cn'].map(k => readZ('rv_' + k, 'V' + k, 'pol'));
+    const Z = r === '3' ? Array(3).fill(readZ('rz_Bal', 'Z(Y)', form))
+      : (r === '1' ? ['ab', 'bc', 'ca'] : ['a', 'b', 'c']).map(k => readZ('rz_' + k, 'Z' + k, form));
+    const res = solveCircuit(r, V, Z);
+    const power = S => { const q = clean(S.im, 2); return `${clean(S.re, 2)} W ${q.startsWith('-') ? '-' : '+'} j${q.replace('-', '')} VAR`; };
+    const row = (n, I, S) => `<tr><td><strong>${n}</strong></td><td>${I.pol('A')}</td><td>${I.rec('A')}</td><td>${S ? power(S) : '-'}</td></tr>`;
+    const head = (t, c) => `<tr><th colspan="4" class="${c}">${t}</th></tr>`;
+    let h = '';
+    if (r === '1') {
+      h += head('Voltajes de línea: ' + res.VL.map((v, i) => `V${['AB', 'BC', 'CA'][i]} = ${v.pol('V')}`).join(' | '), 'y');
+      h += head('Corrientes de fase (carga Δ)', 'g') + ['IAB', 'IBC', 'ICA'].map((n, i) => row(n, res.If[i], res.S[i])).join('');
+      h += head('Corrientes de línea', 'r') + ['IA = IAB − ICA', 'IB = IBC − IAB', 'IC = ICA − IBC'].map((n, i) => row(n, res.Il[i])).join('');
+    } else {
+      if (r === '2') h += head(`Corrimiento de neutro: Vn'n = ${res.Vnn.pol('V')}`, 'y');
+      h += head('Corrientes de línea (iguales a las de fase en Y)', 'g') + ['IA', 'IB', 'IC'].map((n, i) => row(n, res.Il[i], res.S[i])).join('');
+      h += r === '4' ? head('Retorno por neutro', 'r') + row('IN = IA + IB + IC', res.In)
+        : head('Sin conductor neutro: IN = 0 A', 'r');
+    }
+    $('analysisBody').innerHTML = h;
+    const S = res.S.reduce((a, b) => a.add(b)), mag = S.mag();
+    const type = mag < EPS ? '' : Math.abs(S.im) < 1e-6 * mag ? '(unitario)' : S.im > 0 ? 'en atraso (inductivo)' : 'en adelanto (capacitivo)';
+    $('totalSummary').className = 'summary';
+    $('totalSummary').innerHTML = `<span>P total: ${clean(S.re, 2)} W</span><span>Q total: ${clean(S.im, 2)} VAR</span><span>|S| total: ${clean(mag, 2)} VA</span><span>fp: ${mag < EPS ? '—' : clean(S.re / mag, 3)} ${type}</span>`;
+    drawCircuit(r, V, Z, res);
+  } catch (e) { showError(e.message); }
+}
+
+// ========== Módulo 4 ==========
+function drawCircuit(r, V, Z, res) {
+  const ys = [80, 200, 320], cols = ['#ef4444', '#10b981', '#3b82f6'], L = ['A', 'B', 'C'];
+  const wire = d => `<path d="${d}" fill="none" stroke="#475569" stroke-width="2"/>`;
+  const dot = (x, y) => `<circle cx="${x}" cy="${y}" r="4" fill="#0f172a"/>`;
+  const text = (x, y, t, c = '#1e293b', size = 11) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" font-weight="bold" fill="${c}">${t}</text>`;
+  const load = (x, y, l1, l2) => `<rect x="${x - 70}" y="${y - 22}" width="140" height="44" rx="3" fill="#f8fafc" stroke="#0284c7" stroke-width="1.5"/>` +
+    (l2 ? text(x, y - 4, l1, '#0369a1') + text(x, y + 13, l2, '#b91c1c', 10) : text(x, y + 4, l1, '#0369a1'));
+  let s = `<svg viewBox="0 0 1040 420" width="100%" style="min-width:760px;max-width:1040px;display:block;margin:auto;background:#fff;border:1px solid #cbd5e1;border-radius:8px">`;
+  s += wire('M40 80V320') + dot(40, 200) + text(24, 204, 'n');
+  ys.forEach((y, i) => {
+    s += wire(`M40 ${y}H93`) + `<circle cx="115" cy="${y}" r="22" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+      <path d="M105 ${y}q5 -12 10 0t10 0" fill="none" stroke="#1e3a8a" stroke-width="2"/>` +
+      text(130, y - 31, `V${L[i].toLowerCase()}n: ${V[i].pol('V')}`, '#1e3a8a') +
+      `<path d="M137 ${y}H620" stroke="${cols[i]}" stroke-width="3"/>` +
+      text(390, y - 9, `Línea ${L[i]} | I${L[i]} = ${res.Il[i].pol('A')}`, cols[i]) + dot(620, y);
+  });
+  if (r === '1') {
+    s += wire('M620 80H900M620 200H730M620 320H900M730 80V320M900 80V320');
+    s += load(730, 140, `ZAB: ${Z[0].pol('Ω')}`, `IAB: ${res.If[0].pol('A')}`);
+    s += load(730, 260, `ZBC: ${Z[1].pol('Ω')}`, `IBC: ${res.If[1].pol('A')}`);
+    s += load(900, 200, `ZCA: ${Z[2].pol('Ω')}`, `ICA: ${res.If[2].pol('A')}`);
+    s += dot(730, 80) + dot(730, 200) + dot(730, 320);
+  } else {
+    s += wire('M620 80H880M620 200H880M620 320H880M880 80V320') + dot(880, 200) + text(898, 204, "n'");
+    ys.forEach((y, i) => s += load(750, y, `Z${L[i].toLowerCase()}: ${Z[i].pol('Ω')}`));
+    if (r === '4') s += `<path d="M40 320V385H880V320" fill="none" stroke="#64748b" stroke-width="2.5" stroke-dasharray="7,4"/>` +
+      text(460, 377, `Conductor neutro | IN = ${res.In.pol('A')}`, '#475569');
+    else s += text(460, 385, r === '2' ? `3 hilos (sin neutro) | Vn'n = ${res.Vnn.pol('V')}` : "3 hilos: n' está al mismo potencial que n (neutro virtual)", '#b45309');
+  }
+  $('svgContainer').innerHTML = s + '</svg>';
+  $('diagramPanel').style.display = 'block';
+}
+
+// ========== Inicio ==========
+buildBalance(); renderBalance(); updateConvUI(); buildSources(); updateRecetaUI();
+$('recetaVolts').addEventListener('input', clearResults);
+$('recetaImps').addEventListener('input', clearResults);
+$('zFormat').addEventListener('change', clearResults);
+$('cIn').addEventListener('input', clearConv);
+$('fMode').addEventListener('change', clearConv);
+</script>
+</body>
+</html>
